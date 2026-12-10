@@ -1,35 +1,51 @@
 /**
  * Hero visual: a simulated event camera + object detector.
  *
- * Moving shapes emit sparse ON (cyan) / OFF (magenta) polarity events along
- * their leading / trailing edges, the way a DVS sensor would. A smoothed
- * bounding box with a label tracks each one, and the cursor is a tracked
- * object too. Everything is procedural, no assets.
+ * Animated line-art drones, humanoids, a car, a person and a rover move around
+ * the scene. Every frame we diff each line segment against its previous
+ * position; points that moved emit a pair of events across the segment
+ * (ON on the leading side, OFF on the trailing side), the way a DVS sensor
+ * would. Spinning rotors, swinging limbs and rolling wheels light up on their
+ * own. Smoothed YOLO-style boxes track each object, and the cursor is one too.
  */
 
-type Shape = 'circle' | 'square' | 'tri' | 'ring';
+type Kind = 'drone' | 'humanoid' | 'car' | 'person' | 'robot';
+type Seg = [number, number, number, number];
 
 interface Body {
   label: string;
-  shape: Shape;
+  kind: Kind;
   r: number;
-  x: number;
-  y: number;
-  px: number;
-  py: number;
-  // Lissajous parameters
+  // Lissajous path
   ax: number;
   ay: number;
   fx: number;
   fy: number;
-  ph: number;
-  // detector state
+  lp: number;
+  // animation
+  freq: number;
+  ap: number;
+  // kinematics
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  face: 1 | -1;
+  flipped: boolean;
+  segs: Seg[];
+  prev: Seg[];
+  // detector
+  tx: number;
+  ty: number;
+  tw: number;
+  th: number;
   bx: number;
   by: number;
   bw: number;
   bh: number;
   conf: number;
   trail: { x: number; y: number }[];
+  ready: boolean;
 }
 
 interface Ev {
@@ -42,8 +58,108 @@ interface Ev {
 const ON = '94,242,255';
 const OFF = '255,77,141';
 const BOX = '212,255,58';
-const LIFE = 140; // ms an event stays visible
-const MAX_EV = 5000;
+const LIFE = 140;
+const MAX_EV = 7000;
+
+/* ---------- line-art builders (unit coords, y down, ~2 units tall) ---------- */
+
+const rect = (x1: number, y1: number, x2: number, y2: number): Seg[] => [
+  [x1, y1, x2, y1],
+  [x2, y1, x2, y2],
+  [x2, y2, x1, y2],
+  [x1, y2, x1, y1],
+];
+const poly = (cx: number, cy: number, rad: number, n: number, rot = 0): Seg[] => {
+  const out: Seg[] = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = rot + (i / n) * Math.PI * 2;
+    const a1 = rot + ((i + 1) / n) * Math.PI * 2;
+    out.push([cx + Math.cos(a0) * rad, cy + Math.sin(a0) * rad, cx + Math.cos(a1) * rad, cy + Math.sin(a1) * rad]);
+  }
+  return out;
+};
+const limb = (x: number, y: number, len: number, ang: number): Seg => [x, y, x + Math.sin(ang) * len, y + Math.cos(ang) * len];
+const foot = (s: Seg): Seg => [s[2], s[3], s[2] + 0.18, s[3]];
+
+function build(kind: Kind, ap: number): Seg[] {
+  switch (kind) {
+    case 'drone': {
+      const L1 = 0.06 + 0.34 * Math.abs(Math.cos(ap * 18));
+      const L2 = 0.06 + 0.34 * Math.abs(Math.sin(ap * 17));
+      return [
+        ...rect(-0.35, -0.12, 0.35, 0.12),
+        [-0.35, -0.12, -0.8, -0.38],
+        [0.35, -0.12, 0.8, -0.38],
+        [-0.8 - L1, -0.38, -0.8 + L1, -0.38],
+        [0.8 - L2, -0.38, 0.8 + L2, -0.38],
+        [-0.25, 0.12, -0.32, 0.4],
+        [0.25, 0.12, 0.32, 0.4],
+        [-0.5, 0.4, 0.5, 0.4],
+      ];
+    }
+    case 'humanoid': {
+      const a = Math.sin(ap) * 0.55;
+      const l1 = limb(-0.16, 0.02, 0.9, -a * 0.8);
+      const l2 = limb(0.16, 0.02, 0.9, a * 0.8);
+      return [
+        ...rect(-0.2, -1.0, 0.2, -0.62),
+        ...rect(-0.32, -0.58, 0.32, 0.02),
+        limb(-0.32, -0.5, 0.62, a),
+        limb(0.32, -0.5, 0.62, -a),
+        l1, l2, foot(l1), foot(l2),
+      ];
+    }
+    case 'person': {
+      const a = Math.sin(ap) * 0.6;
+      const l1 = limb(0, 0.02, 0.95, -a * 0.9);
+      const l2 = limb(0, 0.02, 0.95, a * 0.9);
+      return [
+        ...poly(0, -0.82, 0.17, 8),
+        [0, -0.65, 0, 0.02],
+        limb(0, -0.55, 0.55, a),
+        limb(0, -0.55, 0.55, -a),
+        l1, l2, foot(l1), foot(l2),
+      ];
+    }
+    case 'car': {
+      const w = ap * 4;
+      const wheel = (cx: number): Seg[] => [
+        ...poly(cx, 0.18, 0.22, 8, w),
+        [cx + Math.cos(w) * 0.22, 0.18 + Math.sin(w) * 0.22, cx - Math.cos(w) * 0.22, 0.18 - Math.sin(w) * 0.22],
+      ];
+      const body: [number, number][] = [
+        [-1, 0.1], [-1, -0.25], [-0.55, -0.3], [-0.3, -0.65], [0.4, -0.65], [0.7, -0.3], [1, -0.25], [1, 0.1], [-1, 0.1],
+      ];
+      const segs: Seg[] = [];
+      for (let i = 0; i < body.length - 1; i++) segs.push([body[i][0], body[i][1], body[i + 1][0], body[i + 1][1]]);
+      segs.push([0.05, -0.62, 0.05, -0.3]);
+      return [...segs, ...wheel(-0.55), ...wheel(0.55)];
+    }
+    case 'robot':
+    default: {
+      const w = ap * 3;
+      const wheel = (cx: number): Seg[] => [
+        ...poly(cx, 0.46, 0.18, 8, w),
+        [cx + Math.cos(w) * 0.18, 0.46 + Math.sin(w) * 0.18, cx - Math.cos(w) * 0.18, 0.46 - Math.sin(w) * 0.18],
+      ];
+      const e = 0.6 + 0.5 * Math.sin(ap * 2);
+      const ex = 0.3 + 0.45 * Math.cos(e);
+      const ey = -0.3 - 0.45 * Math.sin(e);
+      const e2 = e - 1.1;
+      return [
+        ...rect(-0.65, 0, 0.65, 0.4),
+        ...rect(-0.3, -0.5, 0.3, 0),
+        ...rect(-0.15, -0.38, 0.15, -0.2),
+        [0, -0.5, 0, -0.8],
+        ...poly(0, -0.86, 0.07, 6),
+        [0.3, -0.3, ex, ey],
+        [ex, ey, ex + 0.35 * Math.cos(e2), ey - 0.35 * Math.sin(e2)],
+        ...wheel(-0.42),
+        ...wheel(0.42),
+      ];
+    }
+  }
+}
 
 export interface VisionHud {
   eps: number;
@@ -62,39 +178,36 @@ export function startVision(
   let w = 0;
   let h = 0;
   let dpr = 1;
+  let sc = 1;
 
   const mouse = { x: -999, y: -999, px: -999, py: -999, active: false, lastMove: 0 };
   const events: Ev[] = [];
   let evCount = 0;
 
   const mk = (
-    label: string,
-    shape: Shape,
-    r: number,
-    ax: number,
-    ay: number,
-    fx: number,
-    fy: number,
-    ph: number,
+    label: string, kind: Kind, r: number,
+    ax: number, ay: number, fx: number, fy: number, lp: number, freq: number,
   ): Body => ({
-    label, shape, r, x: 0, y: 0, px: 0, py: 0, ax, ay, fx, fy, ph,
-    bx: 0, by: 0, bw: r * 2, bh: r * 2, conf: 0.95, trail: [],
+    label, kind, r, ax, ay, fx, fy, lp, freq, ap: lp,
+    x: 0, y: 0, px: 0, py: 0, face: 1, flipped: false, segs: [], prev: [],
+    tx: 0, ty: 0, tw: 0, th: 0, bx: 0, by: 0, bw: 0, bh: 0, conf: 0.95, trail: [], ready: false,
   });
 
   const bodies: Body[] = [
-    mk('drone', 'tri', 22, 0.34, 0.22, 0.31, 0.47, 0.2),
-    mk('robot', 'square', 26, 0.28, 0.3, 0.23, 0.37, 2.1),
-    mk('ball', 'circle', 16, 0.4, 0.18, 0.43, 0.29, 4.0),
-    mk('marker', 'ring', 20, 0.22, 0.28, 0.27, 0.51, 5.2),
+    mk('drone', 'drone', 40, 0.34, 0.3, 0.31, 0.47, 0.2, 3.0),
+    mk('humanoid', 'humanoid', 34, 0.26, 0.12, 0.16, 0.3, 2.1, 5.0),
+    mk('car', 'car', 40, 0.4, 0.08, 0.22, 0.6, 4.0, 7.0),
+    mk('person', 'person', 32, 0.3, 0.2, 0.19, 0.27, 5.2, 6.0),
+    mk('robot', 'robot', 38, 0.22, 0.22, 0.26, 0.35, 1.2, 4.0),
   ];
-
-  const human: Body = mk('you', 'ring', 24, 0, 0, 0, 0, 0);
+  const human = mk('you', 'person', 32, 0, 0, 0, 0, 0, 0);
 
   function resize() {
     const rect = host.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = rect.width;
     h = rect.height;
+    sc = w > 860 ? 1 : 0.72;
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     canvas.style.width = `${w}px`;
@@ -103,89 +216,82 @@ export function startVision(
   }
 
   function place(b: Body, t: number) {
-    // Keep objects in a clear zone: right half on desktop, a band above the text on mobile.
     const wide = w > 860;
     const cx = wide ? w * 0.73 : w * 0.5;
     const cy = wide ? h * 0.5 : 190;
-    const ampX = (wide ? w * 0.19 : w * 0.34) * (b.ax / 0.4);
-    const ampY = (wide ? h * 0.32 : 78) * (b.ay / 0.3);
+    const ampX = (wide ? w * 0.19 : w * 0.32) * (b.ax / 0.4);
+    const ampY = (wide ? h * 0.3 : 78) * (b.ay / 0.3);
     b.px = b.x;
     b.py = b.y;
-    b.x = cx + Math.sin(t * b.fx + b.ph) * ampX;
-    b.y = cy + Math.sin(t * b.fy + b.ph * 1.7) * ampY;
+    b.x = cx + Math.sin(t * b.fx + b.lp) * ampX;
+    b.y = cy + Math.sin(t * b.fy + b.lp * 1.7) * ampY;
   }
 
-  function perimeter(b: Body, n: number): { x: number; y: number; nx: number; ny: number }[] {
-    const pts: { x: number; y: number; nx: number; ny: number }[] = [];
-    if (b.shape === 'circle' || b.shape === 'ring') {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2;
-        pts.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, nx: Math.cos(a), ny: Math.sin(a) });
-      }
-      if (b.shape === 'ring') {
-        for (let i = 0; i < n / 2; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const r2 = b.r * 0.5;
-          pts.push({ x: b.x + Math.cos(a) * r2, y: b.y + Math.sin(a) * r2, nx: -Math.cos(a), ny: -Math.sin(a) });
-        }
-      }
-    } else if (b.shape === 'square') {
-      for (let i = 0; i < n; i++) {
-        const side = Math.floor(Math.random() * 4);
-        const u = (Math.random() * 2 - 1) * b.r;
-        if (side === 0) pts.push({ x: b.x + u, y: b.y - b.r, nx: 0, ny: -1 });
-        else if (side === 1) pts.push({ x: b.x + u, y: b.y + b.r, nx: 0, ny: 1 });
-        else if (side === 2) pts.push({ x: b.x - b.r, y: b.y + u, nx: -1, ny: 0 });
-        else pts.push({ x: b.x + b.r, y: b.y + u, nx: 1, ny: 0 });
-      }
-    } else {
-      // triangle (drone-ish): apex up
-      const A = { x: b.x, y: b.y - b.r };
-      const B = { x: b.x + b.r, y: b.y + b.r * 0.8 };
-      const C = { x: b.x - b.r, y: b.y + b.r * 0.8 };
-      const edges = [
-        [A, B, { x: 0.9, y: -0.45 }],
-        [B, C, { x: 0, y: 1 }],
-        [C, A, { x: -0.9, y: -0.45 }],
-      ] as const;
-      for (let i = 0; i < n; i++) {
-        const e = edges[Math.floor(Math.random() * 3)];
-        const u = Math.random();
-        pts.push({
-          x: e[0].x + (e[1].x - e[0].x) * u,
-          y: e[0].y + (e[1].y - e[0].y) * u,
-          nx: e[2].x,
-          ny: e[2].y,
-        });
-      }
+  /** Rebuild world-space segments, update the box target, and emit events. */
+  function step(b: Body, now: number, dt: number) {
+    const vx = b.x - b.px;
+    const nf: 1 | -1 = vx > 0.05 ? 1 : vx < -0.05 ? -1 : b.face;
+    b.flipped = nf !== b.face;
+    b.face = nf;
+
+    const s = b.r * sc;
+    const segs: Seg[] = build(b.kind, b.ap).map(([x1, y1, x2, y2]) => [
+      b.x + x1 * b.face * s,
+      b.y + y1 * s,
+      b.x + x2 * b.face * s,
+      b.y + y2 * s,
+    ]);
+    b.prev = b.segs.length ? b.segs : segs;
+    b.segs = segs;
+
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const g of segs) {
+      x0 = Math.min(x0, g[0], g[2]); x1 = Math.max(x1, g[0], g[2]);
+      y0 = Math.min(y0, g[1], g[3]); y1 = Math.max(y1, g[1], g[3]);
     }
-    return pts;
-  }
+    const pad = 12;
+    b.tx = x0 - pad; b.ty = y0 - pad; b.tw = x1 - x0 + pad * 2; b.th = y1 - y0 + pad * 2;
+    if (!b.ready) {
+      b.bx = b.tx; b.by = b.ty; b.bw = b.tw; b.bh = b.th;
+      b.ready = true;
+    }
 
-  function emit(b: Body, now: number, dt: number) {
-    const vx = (b.x - b.px) / Math.max(dt, 1);
-    const vy = (b.y - b.py) / Math.max(dt, 1);
-    const speed = Math.hypot(vx, vy);
-    if (speed < 0.01) return;
-    const n = Math.min(70, Math.floor(10 + speed * 900));
-    for (const p of perimeter(b, n)) {
-      const dot = (p.nx * vx + p.ny * vy) / speed;
-      if (Math.abs(dot) < 0.15) continue;
-      events.push({
-        x: p.x + (Math.random() - 0.5) * 3,
-        y: p.y + (Math.random() - 0.5) * 3,
-        t: now - Math.random() * 12,
-        on: dot > 0,
-      });
-      evCount++;
+    if (b.flipped) return; // turning around would spike every edge at once
+    const d = Math.max(dt, 1);
+    for (let i = 0; i < segs.length; i++) {
+      const g = segs[i];
+      const q = b.prev[i];
+      if (!q) continue;
+      const dx = g[2] - g[0];
+      const dy = g[3] - g[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 1) continue;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const n = Math.ceil(len * 0.3);
+      for (let k = 0; k < n; k++) {
+        const u = Math.random();
+        const pxx = g[0] + dx * u;
+        const pyy = g[1] + dy * u;
+        const vxx = (pxx - (q[0] + (q[2] - q[0]) * u)) / d;
+        const vyy = (pyy - (q[1] + (q[3] - q[1]) * u)) / d;
+        const sp = Math.hypot(vxx, vyy);
+        if (sp < 0.015) continue;
+        if (Math.random() > Math.min(1, 0.2 + sp * 9)) continue;
+        const nd = (nx * vxx + ny * vyy) / sp;
+        if (Math.abs(nd) < 0.2) continue;
+        const sg = nd > 0 ? 1 : -1;
+        const tt = now - Math.random() * 12;
+        events.push({ x: pxx + nx * sg * 1.6 + (Math.random() - 0.5) * 1.5, y: pyy + ny * sg * 1.6 + (Math.random() - 0.5) * 1.5, t: tt, on: true });
+        events.push({ x: pxx - nx * sg * 1.6 + (Math.random() - 0.5) * 1.5, y: pyy - ny * sg * 1.6 + (Math.random() - 0.5) * 1.5, t: tt, on: false });
+        evCount += 2;
+      }
     }
     if (events.length > MAX_EV) events.splice(0, events.length - MAX_EV);
   }
 
   function noise(now: number) {
-    // sparse background shot noise, like a real sensor
-    const n = 4;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < 4; i++) {
       events.push({ x: Math.random() * w, y: Math.random() * h, t: now, on: Math.random() > 0.5 });
       evCount++;
     }
@@ -198,14 +304,8 @@ export function startVision(
     ctx.lineWidth = 1;
     const s = 48;
     ctx.beginPath();
-    for (let x = 0; x <= w; x += s) {
-      ctx.moveTo(x + 0.5, 0);
-      ctx.lineTo(x + 0.5, h);
-    }
-    for (let y = 0; y <= h; y += s) {
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(w, y + 0.5);
-    }
+    for (let x = 0; x <= w; x += s) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); }
+    for (let y = 0; y <= h; y += s) { ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); }
     ctx.stroke();
   }
 
@@ -216,25 +316,21 @@ export function startVision(
     for (const e of events) {
       const age = (now - e.t) / LIFE;
       if (age < 0) continue;
-      const a = Math.max(0, 1 - age);
-      ctx.fillStyle = `rgba(${e.on ? ON : OFF},${a * 0.95})`;
+      ctx.fillStyle = `rgba(${e.on ? ON : OFF},${Math.max(0, 1 - age) * 0.95})`;
       ctx.fillRect(e.x - 1, e.y - 1, 2.2, 2.2);
     }
   }
 
   function drawBox(b: Body, now: number) {
-    const k = 0.18;
-    const pad = 12;
-    const tw = b.r * 2 + pad * 2;
-    b.bx += (b.x - tw / 2 - b.bx) * k;
-    b.by += (b.y - tw / 2 - b.by) * k;
-    b.bw += (tw - b.bw) * k;
-    b.bh += (tw - b.bh) * k;
+    const k = 0.2;
+    b.bx += (b.tx - b.bx) * k;
+    b.by += (b.ty - b.by) * k;
+    b.bw += (b.tw - b.bw) * k;
+    b.bh += (b.th - b.bh) * k;
     if (Math.floor(now / 260) !== Math.floor((now - 16) / 260)) {
       b.conf = Math.min(0.99, Math.max(0.86, b.conf + (Math.random() - 0.5) * 0.06));
     }
 
-    // trail
     b.trail.push({ x: b.x, y: b.y });
     if (b.trail.length > 26) b.trail.shift();
     ctx.lineWidth = 1;
@@ -246,17 +342,13 @@ export function startVision(
       ctx.stroke();
     }
 
-    // corner brackets
     const { bx, by, bw, bh } = b;
-    const L = Math.min(14, bw / 3);
+    const L = Math.min(14, bw / 3, bh / 3);
     ctx.strokeStyle = `rgb(${BOX})`;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     for (const [cx, cy, dx, dy] of [
-      [bx, by, 1, 1],
-      [bx + bw, by, -1, 1],
-      [bx, by + bh, 1, -1],
-      [bx + bw, by + bh, -1, -1],
+      [bx, by, 1, 1], [bx + bw, by, -1, 1], [bx, by + bh, 1, -1], [bx + bw, by + bh, -1, -1],
     ] as const) {
       ctx.moveTo(cx + dx * L, cy);
       ctx.lineTo(cx, cy);
@@ -264,7 +356,6 @@ export function startVision(
     }
     ctx.stroke();
 
-    // label
     const text = `${b.label} ${b.conf.toFixed(2)}`;
     ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace';
     const tW = ctx.measureText(text).width + 10;
@@ -281,35 +372,34 @@ export function startVision(
 
     for (const b of bodies) {
       place(b, t);
-      if (b.px === 0 && b.py === 0) {
-        b.px = b.x;
-        b.py = b.y;
-        b.bx = b.x;
-        b.by = b.y;
-      }
-      emit(b, now, dt);
+      if (!b.ready) { b.px = b.x; b.py = b.y; }
+      b.ap = b.lp + t * b.freq;
+      step(b, now, dt);
     }
 
-    // cursor object
-    const recently = now - mouse.lastMove < 2500;
-    if (mouse.active && recently) {
+    const showMe = mouse.active && now - mouse.lastMove < 2500;
+    if (showMe) {
       human.px = mouse.px;
       human.py = mouse.py;
       human.x = mouse.x;
       human.y = mouse.y;
-      emit(human, now, dt);
+      human.ap += Math.hypot(mouse.x - mouse.px, mouse.y - mouse.py) * 0.09; // walk cycle follows distance
+      step(human, now, dt);
       mouse.px = mouse.x;
       mouse.py = mouse.y;
+    } else {
+      human.segs = [];
+      human.ready = false;
+      human.trail.length = 0;
     }
 
     noise(now);
     drawEvents(now);
     for (const b of bodies) drawBox(b, now);
-    if (mouse.active && recently) drawBox(human, now);
-    else human.trail.length = 0;
+    if (showMe) drawBox(human, now);
   }
 
-  // --- loop control -------------------------------------------------------
+  /* ---------- loop control ---------- */
   let raf = 0;
   let running = false;
   let lastT = performance.now();
@@ -351,10 +441,7 @@ export function startVision(
     const r = host.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
-    if (!mouse.active) {
-      mouse.px = x;
-      mouse.py = y;
-    }
+    if (!mouse.active) { mouse.px = x; mouse.py = y; }
     mouse.x = x;
     mouse.y = y;
     mouse.active = true;
@@ -364,6 +451,27 @@ export function startVision(
     mouse.active = false;
   }
 
+  function staticFrame() {
+    // Reduced motion: a few frames rendered once so there is still something to see.
+    drawGrid();
+    let now = 1000;
+    for (let i = 0; i < 6; i++) {
+      now = 1000 + i * 16;
+      for (const b of bodies) {
+        place(b, now / 1000);
+        if (i === 0) { b.px = b.x; b.py = b.y; }
+        b.ap = b.lp + (now / 1000) * b.freq;
+        step(b, now, 16);
+      }
+    }
+    drawEvents(now + 20);
+    for (const b of bodies) {
+      b.bx = b.tx; b.by = b.ty; b.bw = b.tw; b.bh = b.th;
+      drawBox(b, now);
+    }
+    onHud({ eps: 0, fps: 0, objects: bodies.length });
+  }
+
   const ro = new ResizeObserver(() => {
     resize();
     if (reduced) staticFrame();
@@ -371,35 +479,10 @@ export function startVision(
   ro.observe(host);
   resize();
 
-  function staticFrame() {
-    // Reduced motion: render a handful of frames once so there is still something to see.
-    drawGrid();
-    let t0 = 0;
-    for (let i = 0; i < 6; i++) {
-      t0 = 1000 + i * 16;
-      for (const b of bodies) {
-        place(b, t0 / 1000);
-        if (i === 0) {
-          b.px = b.x;
-          b.py = b.y;
-          b.bx = b.x - b.r - 12;
-          b.by = b.y - b.r - 12;
-        }
-        emit(b, t0, 16);
-      }
-    }
-    drawEvents(t0 + 20);
-    for (const b of bodies) drawBox(b, t0);
-    onHud({ eps: 0, fps: 0, objects: bodies.length });
-  }
-
   host.addEventListener('pointermove', onMove);
   host.addEventListener('pointerleave', onLeave);
 
-  const io = new IntersectionObserver(
-    (entries) => (entries[0].isIntersecting ? start() : stop()),
-    { threshold: 0.01 },
-  );
+  const io = new IntersectionObserver((entries) => (entries[0].isIntersecting ? start() : stop()), { threshold: 0.01 });
   io.observe(host);
 
   const onVis = () => (document.hidden ? stop() : start());
