@@ -39,7 +39,6 @@ export function nav(): string {
 }
 
 export function hero(): string {
-  const podiums = 2;
   return `
   <section id="top" class="hero">
     <div class="vision" id="vision">
@@ -59,12 +58,10 @@ export function hero(): string {
         <a class="btn btn-ghost" href="${profile.cv}" target="_blank" rel="noopener">Download CV</a>
       </div>
 
-      <dl class="stats">
-        <div><dt>Papers</dt><dd data-count="${publications.length}">0</dd></div>
-        <div><dt>Best mAP@.5:.95</dt><dd data-count="98.6" data-dec="1" data-suffix="%">0</dd></div>
-        <div><dt>Robots</dt><dd data-count="${robots.length}">0</dd></div>
-        <div><dt>Hackathon podiums</dt><dd data-count="${podiums}">0</dd></div>
-      </dl>
+      <ul class="hero-links">
+        <li><a href="mailto:${profile.email}">Email ${icon('arrow')}</a></li>
+        ${profile.links.map((l) => `<li><a href="${l.href}" target="_blank" rel="noopener">${esc(l.label)} ${icon('arrow')}</a></li>`).join('')}
+      </ul>
     </div>
 
     <aside class="hud" aria-hidden="true">
@@ -82,7 +79,7 @@ export function hero(): string {
 export function research(): string {
   return `
   <section id="research" class="section">
-    ${head('01', 'research', 'Teaching machines to <span class="grad">see and act</span>', `${esc(profile.affiliation)}<br/>${esc(profile.advisor)}`)}
+    ${head('01', 'research', 'Teaching machines to <span class="grad">see, learn and act</span>', `${esc(profile.affiliation)}<br/>${esc(profile.advisor)}`)}
     <div class="grid-3">
       ${researchAreas
         .map(
@@ -246,21 +243,9 @@ export function skillsSection(): string {
   </section>`;
 }
 
-export function contact(): string {
+export function footer(): string {
   return `
-  <section id="contact" class="section contact">
-    <div class="contact-card reveal">
-      <span class="kicker"><b>07</b> / contact</span>
-      <h2>Let&rsquo;s build machines<br />that <span class="grad">see</span>.</h2>
-      <p>Open to research collaborations and computer vision / robotics roles.</p>
-      <div class="cta center">
-        <a class="btn btn-primary" href="mailto:${profile.email}">${esc(profile.email)} ${icon('arrow')}</a>
-        <a class="btn" href="${profile.cv}" target="_blank" rel="noopener">Download CV</a>
-      </div>
-      <ul class="social">
-        ${profile.links.map((l) => `<li><a href="${l.href}" target="_blank" rel="noopener">${esc(l.label)} ${icon('arrow')}</a></li>`).join('')}
-      </ul>
-    </div>
+  <section class="section foot-section">
     <footer class="foot">
       <span>&copy; ${new Date().getFullYear()} ${esc(profile.name)}</span>
       <span class="mono">built with Vite + TypeScript</span>

@@ -1,10 +1,10 @@
 import './styles/main.css';
-import { nav, hero, research, pubs, experience, robotsSection, projectsSection, skillsSection, contact } from './components/sections';
+import { nav, hero, research, pubs, experience, robotsSection, projectsSection, skillsSection, footer } from './components/sections';
 import { profile } from './data/profile';
 import { startVision } from './vision';
 
 const app = document.getElementById('app')!;
-app.innerHTML = [nav(), `<main>`, hero(), research(), pubs(), experience(), robotsSection(), projectsSection(), skillsSection(), contact(), `</main>`].join('');
+app.innerHTML = [nav(), `<main>`, hero(), research(), pubs(), experience(), robotsSection(), projectsSection(), skillsSection(), footer(), `</main>`].join('');
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -50,22 +50,6 @@ const typed = document.getElementById('typed')!;
   };
   tick();
 })();
-
-/* ---- count-up stats --------------------------------------------------- */
-document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
-  const target = parseFloat(el.dataset.count!);
-  const dec = parseInt(el.dataset.dec ?? '0', 10);
-  const suffix = el.dataset.suffix ?? '';
-  const set = (v: number) => (el.textContent = v.toFixed(dec) + suffix);
-  if (reduced) return set(target);
-  const t0 = performance.now() + 500;
-  const run = (now: number) => {
-    const p = Math.min(1, Math.max(0, (now - t0) / 1400));
-    set(target * (1 - Math.pow(1 - p, 3)));
-    if (p < 1) requestAnimationFrame(run);
-  };
-  requestAnimationFrame(run);
-});
 
 /* ---- reveal on scroll -------------------------------------------------- */
 const reveal = new IntersectionObserver(

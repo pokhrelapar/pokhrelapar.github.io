@@ -6,7 +6,6 @@ export const profile: Profile = {
     'Computer Vision Engineer',
     'Neuromorphic Vision Researcher',
     'Robotics & Embodied AI',
-    'Software Engineer',
   ],
   tagline:
     'I teach machines to see: from event cameras that fire in microseconds to detectors running on Jetson, and the robots that act on what they perceive.',
@@ -24,18 +23,18 @@ export const profile: Profile = {
 
 export const researchAreas: ResearchArea[] = [
   {
-    id: 'foundation',
-    title: 'Vision & Foundation Models',
-    blurb:
-      'Learning visual representations from images, video and multimodal data with ViTs, vision-language models and self-supervised objectives.',
-    tags: ['ViT', 'VLM', 'Self-supervised', 'Multimodal'],
-  },
-  {
     id: 'neuromorphic',
     title: 'Neuromorphic Vision',
     blurb:
       'Event-based cameras for high-speed, high-dynamic-range perception: self-supervised representation learning, temporal modeling, and fusing event streams with RGB.',
     tags: ['Event cameras', 'Temporal modeling', 'Event + RGB fusion'],
+  },
+  {
+    id: 'foundation',
+    title: 'SSL & Vision Foundation Models',
+    blurb:
+      'Learning visual representations from images, video and multimodal data with ViTs, vision-language models and self-supervised objectives.',
+    tags: ['SSL', 'ViT', 'VLM', 'Multimodal'],
   },
   {
     id: 'embodied',

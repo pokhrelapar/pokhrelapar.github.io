@@ -16,12 +16,13 @@ interface Body {
   label: string;
   kind: Kind;
   r: number;
-  // Lissajous path
-  ax: number;
-  ay: number;
-  fx: number;
-  fy: number;
-  lp: number;
+  // wandering
+  vmax: number;
+  gait: number;
+  vx: number;
+  vy: number;
+  tgx: number;
+  tgy: number;
   // animation
   freq: number;
   ap: number;
@@ -179,52 +180,137 @@ export function startVision(
   let h = 0;
   let dpr = 1;
   let sc = 1;
+  let inited = false;
 
   const mouse = { x: -999, y: -999, px: -999, py: -999, active: false, lastMove: 0 };
   const events: Ev[] = [];
   let evCount = 0;
 
-  const mk = (
-    label: string, kind: Kind, r: number,
-    ax: number, ay: number, fx: number, fy: number, lp: number, freq: number,
-  ): Body => ({
-    label, kind, r, ax, ay, fx, fy, lp, freq, ap: lp,
-    x: 0, y: 0, px: 0, py: 0, face: 1, flipped: false, segs: [], prev: [],
+  const mk = (label: string, kind: Kind, r: number, vmax: number, gait: number, freq: number): Body => ({
+    label, kind, r, vmax, gait, freq, ap: Math.random() * 6.28,
+    x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, tgx: 0, tgy: 0, face: 1, flipped: false, segs: [], prev: [],
     tx: 0, ty: 0, tw: 0, th: 0, bx: 0, by: 0, bw: 0, bh: 0, conf: 0.95, trail: [], ready: false,
   });
 
+  // label, kind, size(px), max speed(px/s), walk/roll cycle per px, rotor rate
   const bodies: Body[] = [
-    mk('drone', 'drone', 40, 0.34, 0.3, 0.31, 0.47, 0.2, 3.0),
-    mk('humanoid', 'humanoid', 34, 0.26, 0.12, 0.16, 0.3, 2.1, 5.0),
-    mk('car', 'car', 40, 0.4, 0.08, 0.22, 0.6, 4.0, 7.0),
-    mk('person', 'person', 32, 0.3, 0.2, 0.19, 0.27, 5.2, 6.0),
-    mk('robot', 'robot', 38, 0.22, 0.22, 0.26, 0.35, 1.2, 4.0),
+    mk('drone', 'drone', 40, 170, 0, 3.0),
+    mk('humanoid', 'humanoid', 34, 55, 0.09, 0),
+    mk('car', 'car', 40, 150, 0.03, 0),
+    mk('person', 'person', 32, 62, 0.09, 0),
+    mk('robot', 'robot', 38, 75, 0.05, 0),
   ];
-  const human = mk('you', 'person', 32, 0, 0, 0, 0, 0, 0);
+  const human = mk('you', 'person', 32, 0, 0.09, 0);
+  let meActive = false;
 
   function resize() {
     const rect = host.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = rect.width;
     h = rect.height;
-    sc = w > 860 ? 1 : 0.72;
+    sc = w > 860 ? 1 : 0.64;
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     canvas.style.width = `${w}px`;
     canvas.style.height = `${h}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (inited) for (const b of bodies) retarget(b);
   }
 
-  function place(b: Body, t: number) {
-    const wide = w > 860;
-    const cx = wide ? w * 0.73 : w * 0.5;
-    const cy = wide ? h * 0.5 : 190;
-    const ampX = (wide ? w * 0.19 : w * 0.32) * (b.ax / 0.4);
-    const ampY = (wide ? h * 0.3 : 78) * (b.ay / 0.3);
+  /** Region the objects roam: right half on desktop, a band above the text on mobile. */
+  function field() {
+    return w > 860
+      ? { x0: w * 0.5, x1: w * 0.95, y0: 120, y1: h * 0.72 }
+      : { x0: w * 0.14, x1: w * 0.86, y0: 112, y1: 340 };
+  }
+
+  /** Best-candidate sampling: random point, but biased away from everything in `avoid`. */
+  function pickPoint(avoid: { x: number; y: number }[]) {
+    const f = field();
+    let best = { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2 };
+    let bd = -1;
+    for (let i = 0; i < 14; i++) {
+      const x = f.x0 + Math.random() * (f.x1 - f.x0);
+      const y = f.y0 + Math.random() * (f.y1 - f.y0);
+      let d = Infinity;
+      for (const a of avoid) d = Math.min(d, Math.hypot(a.x - x, a.y - y));
+      if (d > bd) { bd = d; best = { x, y }; }
+    }
+    return best;
+  }
+
+  const avoidFor = (b: Body) => {
+    const out: { x: number; y: number }[] = [];
+    for (const o of bodies) if (o !== b) out.push({ x: o.x, y: o.y }, { x: o.tgx, y: o.tgy });
+    return out;
+  };
+
+  function retarget(b: Body) {
+    const p = pickPoint(avoidFor(b));
+    b.tgx = p.x;
+    b.tgy = p.y;
+  }
+
+  function ensureInit() {
+    if (inited || w === 0) return;
+    inited = true;
+    const placed: { x: number; y: number }[] = [];
+    for (const b of bodies) {
+      const p = pickPoint(placed);
+      b.x = b.px = p.x;
+      b.y = b.py = p.y;
+      placed.push(p);
+    }
+    for (const b of bodies) {
+      retarget(b);
+      const d = Math.hypot(b.tgx - b.x, b.tgy - b.y) || 1;
+      b.vx = ((b.tgx - b.x) / d) * b.vmax * 0.6;
+      b.vy = ((b.tgy - b.y) / d) * b.vmax * 0.6;
+    }
+  }
+
+  /** Wander toward a random waypoint, steering away from neighbours (and the cursor). */
+  function move(b: Body, dtMs: number) {
+    const dt = Math.min(dtMs, 48) / 1000;
     b.px = b.x;
     b.py = b.y;
-    b.x = cx + Math.sin(t * b.fx + b.lp) * ampX;
-    b.y = cy + Math.sin(t * b.fy + b.lp * 1.7) * ampY;
+    let dx = b.tgx - b.x;
+    let dy = b.tgy - b.y;
+    let dist = Math.hypot(dx, dy);
+    if (dist < 24) {
+      retarget(b);
+      dx = b.tgx - b.x;
+      dy = b.tgy - b.y;
+      dist = Math.hypot(dx, dy);
+    }
+    const sp = b.vmax * (0.15 + 0.85 * Math.min(1, dist / 80));
+    let wx = (dx / (dist || 1)) * sp;
+    let wy = (dy / (dist || 1)) * sp;
+
+    const minD = w > 860 ? 170 : 110;
+    const others: { x: number; y: number }[] = bodies.filter((o) => o !== b);
+    if (meActive) others.push(human);
+    for (const o of others) {
+      const ox = b.x - o.x;
+      const oy = b.y - o.y;
+      const od = Math.hypot(ox, oy);
+      if (od < minD && od > 0.1) {
+        const push = (1 - od / minD) * b.vmax * 2.2;
+        wx += (ox / od) * push;
+        wy += (oy / od) * push;
+      }
+    }
+    const k = Math.min(1, dt * 2.2);
+    b.vx += (wx - b.vx) * k;
+    b.vy += (wy - b.vy) * k;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    const f = field();
+    b.x = Math.min(f.x1 + 30, Math.max(f.x0 - 30, b.x));
+    b.y = Math.min(f.y1 + 30, Math.max(f.y0 - 30, b.y));
+
+    b.ap += b.kind === 'drone' ? dt * b.freq : Math.hypot(b.x - b.px, b.y - b.py) * b.gait;
   }
 
   /** Rebuild world-space segments, update the box target, and emit events. */
@@ -367,17 +453,18 @@ export function startVision(
 
   function frame(now: number, last: number) {
     const dt = Math.min(48, now - last);
-    const t = now / 1000;
+    ensureInit();
     drawGrid();
 
+    const showMe = mouse.active && now - mouse.lastMove < 2500;
+    meActive = showMe;
+    if (showMe) { human.x = mouse.x; human.y = mouse.y; }
+
     for (const b of bodies) {
-      place(b, t);
-      if (!b.ready) { b.px = b.x; b.py = b.y; }
-      b.ap = b.lp + t * b.freq;
+      move(b, dt);
       step(b, now, dt);
     }
 
-    const showMe = mouse.active && now - mouse.lastMove < 2500;
     if (showMe) {
       human.px = mouse.px;
       human.py = mouse.py;
@@ -453,14 +540,13 @@ export function startVision(
 
   function staticFrame() {
     // Reduced motion: a few frames rendered once so there is still something to see.
+    ensureInit();
     drawGrid();
     let now = 1000;
     for (let i = 0; i < 6; i++) {
       now = 1000 + i * 16;
       for (const b of bodies) {
-        place(b, now / 1000);
-        if (i === 0) { b.px = b.x; b.py = b.y; }
-        b.ap = b.lp + (now / 1000) * b.freq;
+        move(b, 16);
         step(b, now, 16);
       }
     }
