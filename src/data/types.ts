@@ -24,7 +24,7 @@ export interface ResearchArea {
 export interface Publication {
   title: string;
   authors: string[];
-  venue: string;
+  venue?: string;
   year: string;
   status: 'published' | 'preprint' | 'accepted' | 'revision';
   links: Link[];

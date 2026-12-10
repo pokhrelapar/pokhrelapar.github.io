@@ -41,6 +41,7 @@ export function nav(): string {
     <ul>
       ${items.map(([id, label]) => `<li><a href="#${id}" data-nav="${id}">${label}</a></li>`).join('')}
     </ul>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark theme">${icon('sun')}${icon('moon')}</button>
     <a class="btn btn-sm" href="${profile.cv}" target="_blank" rel="noopener">CV ${icon('arrow')}</a>
   </nav>`;
 }
@@ -114,7 +115,7 @@ export function pubs(): string {
         .map(
           (p, i) => `
         <li class="pub reveal" style="--d:${i * 80}ms">
-          <div class="pub-year"><span>${esc(p.year)}</span><em class="venue">${esc(p.venue)}</em></div>
+          <div class="pub-year"><span>${esc(p.year)}</span>${p.venue ? `<em class="venue">${esc(p.venue)}</em>` : ''}</div>
           <div class="pub-body">
             <h3>${esc(p.title)}</h3>
             <p class="authors">${authors(p.authors)}</p>
@@ -171,7 +172,7 @@ export function experience(): string {
       <article class="card reveal">
         <h4>Education</h4>
         <ul class="plain">
-          ${education.map((e) => `<li><b>${esc(e.degree)}</b><span>${esc(e.school)}</span><em>${esc(e.dates)} &middot; ${esc(e.note)}</em></li>`).join('')}
+          ${education.map((e) => `<li><b>${esc(e.degree)}</b><span>${esc(e.school)}</span><em>${esc(e.note)}</em></li>`).join('')}
         </ul>
       </article>
       <article class="card reveal" style="--d:80ms">

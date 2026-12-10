@@ -56,9 +56,19 @@ interface Ev {
   on: boolean;
 }
 
-const ON = '94,242,255';
-const OFF = '255,77,141';
-const BOX = '212,255,58';
+interface Palette { bg: string; grid: string; on: string; off: string; box: string; boxText: string }
+function readPalette(): Palette {
+  const cs = getComputedStyle(document.documentElement);
+  const g = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
+  return {
+    bg: g('--cv-bg', '#07090d'),
+    grid: g('--cv-grid', '120, 150, 190'),
+    on: g('--cv-on', '94, 242, 255'),
+    off: g('--cv-off', '255, 77, 141'),
+    box: g('--cv-box', '212, 255, 58'),
+    boxText: g('--cv-box-text', '#07090d'),
+  };
+}
 const LIFE = 140;
 const MAX_EV = 7000;
 
@@ -175,6 +185,7 @@ export function startVision(
 ): () => void {
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pal = readPalette();
 
   let w = 0;
   let h = 0;
@@ -384,9 +395,9 @@ export function startVision(
   }
 
   function drawGrid() {
-    ctx.fillStyle = '#07090d';
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(120,150,190,0.06)';
+    ctx.strokeStyle = `rgba(${pal.grid},0.07)`;
     ctx.lineWidth = 1;
     const s = 48;
     ctx.beginPath();
@@ -402,7 +413,7 @@ export function startVision(
     for (const e of events) {
       const age = (now - e.t) / LIFE;
       if (age < 0) continue;
-      ctx.fillStyle = `rgba(${e.on ? ON : OFF},${Math.max(0, 1 - age) * 0.95})`;
+      ctx.fillStyle = `rgba(${e.on ? pal.on : pal.off},${Math.max(0, 1 - age) * 0.95})`;
       ctx.fillRect(e.x - 1, e.y - 1, 2.2, 2.2);
     }
   }
@@ -421,7 +432,7 @@ export function startVision(
     if (b.trail.length > 26) b.trail.shift();
     ctx.lineWidth = 1;
     for (let i = 1; i < b.trail.length; i++) {
-      ctx.strokeStyle = `rgba(${BOX},${(i / b.trail.length) * 0.35})`;
+      ctx.strokeStyle = `rgba(${pal.box},${(i / b.trail.length) * 0.4})`;
       ctx.beginPath();
       ctx.moveTo(b.trail[i - 1].x, b.trail[i - 1].y);
       ctx.lineTo(b.trail[i].x, b.trail[i].y);
@@ -430,7 +441,7 @@ export function startVision(
 
     const { bx, by, bw, bh } = b;
     const L = Math.min(14, bw / 3, bh / 3);
-    ctx.strokeStyle = `rgb(${BOX})`;
+    ctx.strokeStyle = `rgb(${pal.box})`;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     for (const [cx, cy, dx, dy] of [
@@ -445,9 +456,9 @@ export function startVision(
     const text = `${b.label} ${b.conf.toFixed(2)}`;
     ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace';
     const tW = ctx.measureText(text).width + 10;
-    ctx.fillStyle = `rgb(${BOX})`;
+    ctx.fillStyle = `rgb(${pal.box})`;
     ctx.fillRect(bx, by - 17, tW, 16);
-    ctx.fillStyle = '#07090d';
+    ctx.fillStyle = pal.boxText;
     ctx.fillText(text, bx + 5, by - 5);
   }
 
@@ -565,6 +576,12 @@ export function startVision(
   ro.observe(host);
   resize();
 
+  const mo = new MutationObserver(() => {
+    pal = readPalette();
+    if (reduced) staticFrame();
+  });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
   host.addEventListener('pointermove', onMove);
   host.addEventListener('pointerleave', onLeave);
 
@@ -580,6 +597,7 @@ export function startVision(
     stop();
     ro.disconnect();
     io.disconnect();
+    mo.disconnect();
     host.removeEventListener('pointermove', onMove);
     host.removeEventListener('pointerleave', onLeave);
     document.removeEventListener('visibilitychange', onVis);

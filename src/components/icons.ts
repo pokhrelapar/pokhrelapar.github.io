@@ -6,6 +6,10 @@ export function icon(name: string): string {
   switch (name) {
     case 'arrow':
       return `<svg class="ico" viewBox="0 0 24 24" ${S}><path d="M7 17 17 7M8 7h9v9"/></svg>`;
+    case 'sun':
+      return `<svg class="i-sun" viewBox="0 0 24 24" ${S}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+    case 'moon':
+      return `<svg class="i-moon" viewBox="0 0 24 24" ${S}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>`;
     case 'reticle':
       return `<svg viewBox="0 0 32 32" ${S}><path d="M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6"/><circle cx="16" cy="16" r="3" fill="currentColor" stroke="none"/></svg>`;
     case 'foundation':

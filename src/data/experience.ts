@@ -26,7 +26,7 @@ export const roles: Role[] = [
     kind: 'research',
     featured: true,
     summary:
-      'Neuromorphic vision and ML under Dr. Diego Patiño, including event-based video frame interpolation (WACV, under revision).',
+      'Neuromorphic vision and ML under Dr. Diego Patiño, including event-based video frame interpolation (under revision).',
     stack: ['PyTorch', 'Event cameras', 'Video', 'Self-supervised'],
   },
   {
@@ -50,21 +50,21 @@ export const roles: Role[] = [
   },
   {
     org: 'Upward Bound Math & Science Center',
-    title: 'Instructor · Drone Design & Bioinformatics',
+    title: 'Instructor · Drone Design, Bioinformatics & Applied Calculus',
     start: 'May 2025',
     end: 'Jul 2025',
     kind: 'teaching',
     summary:
-      'Taught aerodynamics, control systems and electronics, plus genomic analysis, protein structure and medical image segmentation.',
+      'Taught aerodynamics, control systems and electronics, plus genomic analysis, protein structure and medical image segmentation, and applied calculus.',
   },
   {
     org: 'UT Arlington · CSE Department',
-    title: 'Graduate Teaching Assistant · Object-Oriented Programming',
+    title: 'Graduate Teaching Assistant · Object-Oriented Programming & Operating Systems',
     start: 'Aug 2024',
     end: 'Present',
     location: 'Arlington, Texas',
     kind: 'teaching',
-    summary: 'CSE 1325 (Java/C++) under Prof. George Rice. Awarded a Graduate Teaching Assistantship.',
+    summary: 'CSE 1325 (Java/C++) and CSE 3320 (Operating Systems). Awarded a Graduate Teaching Assistantship.',
   },
   {
     org: 'UT Arlington · IEEE Robotics',
@@ -82,13 +82,11 @@ export const education = [
   {
     degree: 'M.S. Computer Science',
     school: 'The University of Texas at Arlington',
-    dates: '2024 – 2026',
     note: 'Thesis in progress',
   },
   {
     degree: 'B.S. Computer Science',
     school: 'The University of Texas at Arlington',
-    dates: '2018 – 2022',
     note: 'Magna Cum Laude',
   },
 ];

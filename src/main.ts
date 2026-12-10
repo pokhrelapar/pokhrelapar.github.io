@@ -141,3 +141,24 @@ function wireFilter(group: string, items: string, attr: string, all = 'all') {
   apply();
 })();
 wireFilter('projects', '#projects-grid .proj', 'cat');
+
+/* ---- theme toggle (the choice is remembered; otherwise follows the OS) ---- */
+(function theme() {
+  const root = document.documentElement;
+  const btn = document.getElementById('theme-toggle');
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const apply = (t: 'light' | 'dark') => {
+    root.dataset.theme = t;
+    if (meta) meta.content = t === 'light' ? '#f5f7fb' : '#07090d';
+  };
+  btn?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    apply(next);
+    try { localStorage.setItem('theme', next); } catch { /* private mode */ }
+  });
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('theme'); } catch { /* ignore */ }
+    if (!saved) apply(e.matches ? 'light' : 'dark');
+  });
+})();

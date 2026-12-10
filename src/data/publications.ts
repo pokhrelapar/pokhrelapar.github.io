@@ -4,7 +4,6 @@ export const publications: Publication[] = [
   {
     title: 'Recurrent Event Aggregation for Motion-Driven RGB Video Frame Interpolation',
     authors: ['Tahsin Mostafiz', 'Apar Pokhrel', 'Pritam Karmokar', 'William Beksi', 'Diego Patiño'],
-    venue: 'WACV',
     year: '2027',
     status: 'revision',
     highlight: 'Event cameras × video frame interpolation',

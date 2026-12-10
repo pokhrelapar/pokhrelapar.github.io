@@ -8,7 +8,7 @@ export const profile: Profile = {
     'Robotics & Embodied AI',
   ],
   tagline:
-    'My research sits at the intersection of computer vision, robotics, and neuromorphic computing, with a focus on developing efficient, generalizable visual intelligence that bridges perception, representation learning, and physical interaction.',
+    'Developing efficient, generalizable visual intelligence that bridges perception, representation learning, and physical interaction.',
   affiliation: 'Research Engineer · UT Arlington Research Institute (UTARI)',
   advisor: 'PRIMaL Lab · Advisor: Dr. Diego Patiño',
   email: 'apar.pokhrel@mavs.uta.edu',
