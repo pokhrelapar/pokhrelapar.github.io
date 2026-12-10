@@ -26,7 +26,7 @@ export const roles: Role[] = [
     kind: 'research',
     featured: true,
     summary:
-      'Neuromorphic vision and ML under Dr. Diego Patiño, including event-based video frame interpolation (under revision).',
+      'Neuromorphic vision and ML under Dr. Diego Patiño).',
     stack: ['PyTorch', 'Event cameras', 'Video', 'Self-supervised'],
   },
   {
