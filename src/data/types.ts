@@ -64,16 +64,11 @@ export interface Project {
   href?: string;
 }
 
-export interface SkillGroup {
-  group: string;
-  items: string[];
-}
-
-export interface Award {
-  title: string;
-  org: string;
+export interface NewsItem {
+  /** e.g. 'Nov 2026' */
   date: string;
-  note?: string;
+  /** Plain text; [label](url) becomes a link. */
+  text: string;
 }
 
 export interface Course {

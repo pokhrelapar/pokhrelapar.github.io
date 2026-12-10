@@ -77,16 +77,3 @@ export const roles: Role[] = [
     stack: ['ROV', 'Embedded', 'Controls'],
   },
 ];
-
-export const education = [
-  {
-    degree: 'M.S. Computer Science',
-    school: 'The University of Texas at Arlington',
-    note: 'Thesis in progress',
-  },
-  {
-    degree: 'B.S. Computer Science',
-    school: 'The University of Texas at Arlington',
-    note: 'Magna Cum Laude',
-  },
-];

@@ -1,10 +1,10 @@
 import './styles/main.css';
-import { nav, hero, research, pubs, experience, robotsSection, projectsSection, skillsSection, footer } from './components/sections';
+import { nav, hero, research, pubs, experience, newsSection, robotsSection, projectsSection, teachingSection, footer } from './components/sections';
 import { profile } from './data/profile';
 import { startVision } from './vision';
 
 const app = document.getElementById('app')!;
-app.innerHTML = [nav(), `<main>`, hero(), research(), pubs(), experience(), robotsSection(), projectsSection(), skillsSection(), footer(), `</main>`].join('');
+app.innerHTML = [nav(), `<main>`, hero(), research(), pubs(), experience(), newsSection(), robotsSection(), projectsSection(), teachingSection(), footer(), `</main>`].join('');
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -88,23 +88,6 @@ links.forEach((_, id) => {
 });
 
 /* ---- filters ----------------------------------------------------------- */
-function wireFilter(group: string, items: string, attr: string, all = 'all') {
-  const bar = document.querySelector<HTMLElement>(`[data-filter-group="${group}"]`);
-  if (!bar) return;
-  bar.addEventListener('click', (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.fchip');
-    if (!btn) return;
-    bar.querySelectorAll('.fchip').forEach((b) => {
-      b.classList.toggle('on', b === btn);
-      b.setAttribute('aria-selected', String(b === btn));
-    });
-    const f = btn.dataset.f!;
-    document.querySelectorAll<HTMLElement>(items).forEach((el) => {
-      el.classList.toggle('hide', f !== all && el.dataset[attr] !== f);
-    });
-  });
-}
-
 /* experience: filter chips + "show more" (All view shows only the featured roles) */
 (function experienceFilter() {
   const bar = document.querySelector<HTMLElement>('[data-filter-group="roles"]');
@@ -140,7 +123,76 @@ function wireFilter(group: string, items: string, attr: string, all = 'all') {
   });
   apply();
 })();
-wireFilter('projects', '#projects-grid .proj', 'cat');
+
+/* projects: filter chips + "show more" (All view shows two rows) */
+(function projectsFilter() {
+  const bar = document.querySelector<HTMLElement>('[data-filter-group="projects"]');
+  const grid = document.getElementById('projects-grid');
+  const more = document.getElementById('projects-more') as HTMLButtonElement | null;
+  if (!bar || !grid || !more) return;
+  const items = Array.from(grid.querySelectorAll<HTMLElement>('.proj'));
+  let filter = 'all';
+  let expanded = false;
+  const apply = () => {
+    for (const el of items) el.classList.toggle('hide', filter !== 'all' && el.dataset.cat !== filter);
+    // Row count depends on the breakpoint, so measure it from the layout.
+    const tops: number[] = [];
+    const over: HTMLElement[] = [];
+    for (const el of items) {
+      if (el.classList.contains('hide')) continue;
+      const t = el.offsetTop;
+      if (!tops.includes(t)) tops.push(t);
+      if (tops.indexOf(t) >= 2) over.push(el);
+    }
+    if (filter === 'all' && !expanded) over.forEach((el) => el.classList.add('hide'));
+    more.hidden = filter !== 'all' || over.length === 0;
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? 'Show less' : `Show ${over.length} more`;
+  };
+  bar.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.fchip');
+    if (!btn) return;
+    bar.querySelectorAll('.fchip').forEach((b) => {
+      b.classList.toggle('on', b === btn);
+      b.setAttribute('aria-selected', String(b === btn));
+    });
+    filter = btn.dataset.f!;
+    apply();
+  });
+  more.addEventListener('click', () => {
+    expanded = !expanded;
+    apply();
+  });
+  let t = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(t);
+    t = window.setTimeout(apply, 120);
+  });
+  apply();
+})();
+
+/* news: the box is sized to fit the newest year; older years scroll */
+(function newsScroller() {
+  const wrap = document.getElementById('news-wrap');
+  const box = document.getElementById('news-scroll');
+  if (!wrap || !box) return;
+  const items = Array.from(box.querySelectorAll<HTMLElement>('.news-item'));
+  const current = items.filter((i) => i.dataset.year === items[0]?.dataset.year);
+  const update = () => wrap.classList.toggle('at-end', box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
+  const size = () => {
+    const last = current[current.length - 1];
+    if (!last || current.length === items.length) {
+      box.style.height = '';
+    } else {
+      box.style.height = `${last.offsetTop + last.offsetHeight + 32}px`;
+    }
+    update();
+  };
+  box.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', size);
+  document.fonts?.ready.then(size);
+  size();
+})();
 
 /* ---- theme toggle (the choice is remembered; otherwise follows the OS) ---- */
 (function theme() {

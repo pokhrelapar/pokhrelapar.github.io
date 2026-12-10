@@ -134,8 +134,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--txt); color: var(--bg); border-color: var(--txt);
 }
 .btn-primary:hover { box-shadow: 0 8px 36px -8px var(--on); border-color: var(--on); }
-.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
-.btn-ghost:hover { color: var(--txt); border-color: var(--line-hi); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
@@ -292,20 +290,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .role-card > p:not(.org) { color: var(--muted); font-size: 15.5px; margin-bottom: 14px; }
 .role-card > p.loc { font-family: var(--mono); font-size: 12.5px; margin: -4px 0 12px; }
 .role-card .chips { margin-top: 4px; }
+.show-more { margin-top: 24px; }
 .more-roles { margin-top: 6px; padding-left: 34px; }
-.more-roles .btn::after { content: '↓'; font-family: var(--mono); }
-.more-roles .btn[aria-expanded='true']::after { content: '↑'; }
+.show-more .btn::after { content: '↓'; font-family: var(--mono); }
+.show-more .btn[aria-expanded='true']::after { content: '↑'; }
 .bul { margin: 4px 0 14px; display: grid; gap: 6px; }
 .bul li { position: relative; padding-left: 18px; color: var(--muted); font-size: 15px; }
 .bul li::before { content: '›'; position: absolute; left: 0; color: var(--off); font-family: var(--mono); }
 
-.trio { margin-top: 54px; }
-.card h4 { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--off); margin-bottom: 16px; font-weight: 500; }
-.plain { display: grid; gap: 16px; }
-.plain li { display: grid; gap: 2px; font-size: 14.5px; }
-.plain b { font-weight: 600; font-size: 15.5px; }
-.plain span { color: var(--muted); }
-.plain em { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--on); }
 
 /* robots */
 .grid-robots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -340,10 +332,41 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .go { position: absolute; right: 20px; top: 22px; width: 18px; height: 18px; color: var(--muted); opacity: 0; transform: translate(-4px, 4px); transition: all 0.25s; }
 .proj:hover .go { opacity: 1; transform: none; color: var(--on); }
 
-/* skills */
-.skills { border-top: 1px solid var(--line); }
-.skill-row { display: grid; grid-template-columns: 190px 1fr; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line); align-items: start; }
-.skill-row h4 { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; padding-top: 7px; }
+
+/* news */
+.news-wrap { position: relative; }
+.news-scroll {
+  position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 0 26px 6px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent;
+}
+.news-year {
+  position: sticky; top: 0; z-index: 1; background: var(--card); margin-top: 0;
+  padding: 16px 0 8px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.16em; color: var(--off);
+  border-bottom: 1px solid var(--line);
+}
+.news-year:not(:first-child) { margin-top: 30px; }
+.news-item { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px dashed var(--line); font-size: 15.5px; }
+.news-item:last-child { border-bottom: 0; }
+.news-item time { font-family: var(--mono); font-size: 13px; color: var(--muted); padding-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+.news-item p a { color: var(--on); border-bottom: 1px solid color-mix(in srgb, var(--on) 45%, transparent); transition: border-color 0.2s; }
+.news-item p a:hover { border-color: var(--on); }
+.news-fade {
+  position: absolute; left: 1px; right: 1px; bottom: 1px; height: 64px; border-radius: 0 0 calc(var(--r) - 1px) calc(var(--r) - 1px);
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; pointer-events: none;
+  background: linear-gradient(transparent, var(--card) 78%);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase;
+  transition: opacity 0.25s;
+}
+.news-wrap.at-end .news-fade { opacity: 0; }
+
+/* teaching */
+.grid-teach { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.teach { display: flex; flex-direction: column; gap: 12px; }
+.teach:hover { transform: translateY(-4px); }
+.teach .tag { align-self: flex-start; }
+.teach h3 { font-size: 19px; letter-spacing: -0.01em; line-height: 1.25; }
+.teach p { color: var(--muted); font-size: 15px; }
 
 /* footer */
 .foot-section { padding-top: clamp(56px, 8vw, 96px); padding-bottom: 24px; }
@@ -356,7 +379,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 980px) {
-  .grid-3, .grid-robots, .grid-projects { grid-template-columns: repeat(2, 1fr); }
+  .grid-3, .grid-robots, .grid-projects, .grid-teach { grid-template-columns: repeat(2, 1fr); }
   .proj.feature { grid-column: span 2; }
   .nav ul { display: none; }
   .nav .theme-toggle { margin-left: auto; }
@@ -365,20 +388,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 720px) {
   .hero { align-items: flex-end; padding-top: 390px; padding-bottom: 80px; }
   .hero-inner { margin: 0; }
-  .btn-ghost { display: none; }
   .vision-fade { background: linear-gradient(0deg, var(--bg) 0%, rgba(var(--bg-rgb), 0) 30%); }
   .pub { grid-template-columns: 1fr; gap: 12px; }
   .pub-year { display: flex; align-items: center; gap: 12px; }
   .pub-year span { font-size: 30px; }
   .pub-year .venue { margin-top: 0; }
-  .skill-row { grid-template-columns: 1fr; gap: 8px; }
-  .skill-row h4 { padding-top: 0; }
+  .news-scroll { padding: 0 18px 6px; }
+  .news-item { grid-template-columns: 52px 1fr; gap: 12px; }
   .timeline { padding-left: 28px; }
   .node { left: -28px; }
   .scroll { display: none; }
 }
 @media (max-width: 600px) {
-  .grid-3, .grid-robots, .grid-projects { grid-template-columns: 1fr; }
+  .grid-3, .grid-robots, .grid-projects, .grid-teach { grid-template-columns: 1fr; }
   .proj.feature { grid-column: auto; }
   .proj.feature h3 { font-size: 23px; }
   .grid-robots { grid-template-columns: 1fr 1fr; gap: 12px; }

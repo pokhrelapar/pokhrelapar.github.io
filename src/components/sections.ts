@@ -1,14 +1,18 @@
 import { profile, researchAreas } from '../data/profile';
 import { publications } from '../data/publications';
 import { robots } from '../data/robots';
-import { roles, education } from '../data/experience';
+import { roles } from '../data/experience';
 import { projects } from '../data/projects';
-import { skills, awards, teaching } from '../data/misc';
+import { news } from '../data/news';
+import { teaching } from '../data/misc';
 import type { Publication, Robot, Role } from '../data/types';
 import { icon, robotGlyph } from './icons';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+const linkify = (t: string) =>
+  esc(t).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 
 const statusLabel: Record<Publication['status'], string> = {
   published: 'published',
@@ -33,7 +37,7 @@ export function nav(): string {
     ['experience', 'Experience'],
     ['robots', 'Robots'],
     ['projects', 'Projects'],
-    ['skills', 'Skills'],
+    ['teaching', 'Teaching'],
   ];
   return `
   <nav class="nav" aria-label="Primary">
@@ -63,7 +67,6 @@ export function hero(): string {
       <div class="cta">
         <a class="btn btn-primary" href="#publications">View research ${icon('arrow')}</a>
         <a class="btn" href="#robots">Meet the robots</a>
-        <a class="btn btn-ghost" href="${profile.cv}" target="_blank" rel="noopener">Download CV</a>
       </div>
 
       <ul class="hero-links">
@@ -166,27 +169,32 @@ export function experience(): string {
       ${filters.map(([k, l], i) => `<button class="fchip${i === 0 ? ' on' : ''}" data-f="${k}" role="tab" aria-selected="${i === 0}">${l}</button>`).join('')}
     </div>
     <ol class="timeline" id="timeline">${roles.map(roleCard).join('')}</ol>
-    <div class="more-roles reveal"><button id="roles-more" class="btn" type="button" aria-expanded="false" hidden></button></div>
+    <div class="more-roles show-more reveal"><button id="roles-more" class="btn" type="button" aria-expanded="false" hidden></button></div>
 
-    <div class="grid-3 trio">
-      <article class="card reveal">
-        <h4>Education</h4>
-        <ul class="plain">
-          ${education.map((e) => `<li><b>${esc(e.degree)}</b><span>${esc(e.school)}</span><em>${esc(e.note)}</em></li>`).join('')}
-        </ul>
-      </article>
-      <article class="card reveal" style="--d:80ms">
-        <h4>Awards</h4>
-        <ul class="plain">
-          ${awards.map((a) => `<li><b>${esc(a.title)}</b><span>${esc(a.org)} &middot; ${esc(a.date)}</span>${a.note ? `<em>${esc(a.note)}</em>` : ''}</li>`).join('')}
-        </ul>
-      </article>
-      <article class="card reveal" style="--d:160ms">
-        <h4>Teaching</h4>
-        <ul class="plain">
-          ${teaching.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.where)}</span><em>${esc(c.note)}</em></li>`).join('')}
-        </ul>
-      </article>
+  </section>`;
+}
+
+export function newsSection(): string {
+  const years = Array.from(new Set(news.map((n) => n.date.split(' ')[1])));
+  return `
+  <section id="news" class="section">
+    ${head('04', 'news', 'Latest <span class="grad">news</span>')}
+    <div class="news-wrap reveal" id="news-wrap">
+      <div class="news-scroll" id="news-scroll" tabindex="0" role="region" aria-label="News, scrollable">
+        <ol class="news">
+          ${years
+            .map(
+              (y) => `
+            <li class="news-year" aria-hidden="true">${y}</li>
+            ${news
+              .filter((n) => n.date.endsWith(y))
+              .map((n) => `<li class="news-item" data-year="${y}"><time>${esc(n.date.split(' ')[0])}</time><p>${linkify(n.text)}</p></li>`)
+              .join('')}`,
+            )
+            .join('')}
+        </ol>
+      </div>
+      <div class="news-fade" aria-hidden="true"><span>scroll for earlier news ↓</span></div>
     </div>
   </section>`;
 }
@@ -204,7 +212,7 @@ const robotCard = (r: Robot, i: number) => `
 export function robotsSection(): string {
   return `
   <section id="robots" class="section">
-    ${head('04', 'robots', 'The <span class="grad">fleet</span>', 'Hardware I work with, from tabletop arms to humanoids, mobile platforms and event cameras.')}
+    ${head('05', 'robots', 'The <span class="grad">fleet</span>', 'Hardware I work with, from tabletop arms to humanoids, mobile platforms and event cameras.')}
     <div class="grid-robots">${robots.map(robotCard).join('')}</div>
   </section>`;
 }
@@ -213,7 +221,7 @@ export function projectsSection(): string {
   const cats = ['All', ...Array.from(new Set(projects.map((p) => p.category)))];
   return `
   <section id="projects" class="section">
-    ${head('05', 'projects', 'Selected <span class="grad">builds</span>', 'Research, robotics, hackathons and tools.')}
+    ${head('06', 'projects', 'Selected <span class="grad">builds</span>', 'Research, robotics, hackathons and tools.')}
     <div class="filters reveal" role="tablist" aria-label="Filter projects" data-filter-group="projects">
       ${cats.map((c, i) => `<button class="fchip${i === 0 ? ' on' : ''}" data-f="${c.toLowerCase()}" role="tab" aria-selected="${i === 0}">${c}</button>`).join('')}
     </div>
@@ -231,21 +239,23 @@ export function projectsSection(): string {
         )
         .join('')}
     </div>
+    <div class="show-more reveal"><button id="projects-more" class="btn" type="button" aria-expanded="false" hidden></button></div>
   </section>`;
 }
 
-export function skillsSection(): string {
+export function teachingSection(): string {
   return `
-  <section id="skills" class="section">
-    ${head('06', 'skills', 'Toolbox')}
-    <div class="skills">
-      ${skills
+  <section id="teaching" class="section">
+    ${head('07', 'teaching', 'Teaching', 'Courses, tutoring and outreach.')}
+    <div class="grid-teach">
+      ${teaching
         .map(
-          (g, i) => `
-        <div class="skill-row reveal" style="--d:${i * 50}ms">
-          <h4>${esc(g.group)}</h4>
-          <div class="chips big">${chips(g.items)}</div>
-        </div>`,
+          (c, i) => `
+        <article class="card teach reveal" style="--d:${(i % 3) * 70}ms">
+          <span class="tag ${c.where === 'UT Arlington' ? 'research' : 'teaching'}">${esc(c.where)}</span>
+          <h3>${esc(c.name)}</h3>
+          <p>${esc(c.note)}</p>
+        </article>`,
         )
         .join('')}
     </div>
