@@ -1,0 +1,80 @@
+import type { Project } from './types';
+
+export const projects: Project[] = [
+  {
+    title: 'YOLOv8 Backbones for Parking Detection',
+    category: 'Research',
+    blurb:
+      'Custom ResNet-18, VGG16, EfficientNet-B0 and GhostNet-P2 backbones on PKLot, with ablations on accuracy, latency and resource use for real-time edge deployment.',
+    badge: '98.6% mAP@0.5:0.95',
+    tags: ['YOLOv8', 'PyTorch', 'Edge AI', 'PKLot'],
+    href: 'https://pokhrelapar.github.io/yolov8-pklot/',
+  },
+  {
+    title: 'The Drowning Robot',
+    category: 'Robotics',
+    blurb: 'An underwater ROV built for the 2022 IEEE Robotics Competition.',
+    tags: ['ROV', 'Embedded', 'Team build'],
+    href: 'https://websites.uta.edu/cseseniordesign/2022/04/11/2022-r5-ieee-robotics-competition/',
+  },
+  {
+    title: 'CareHive',
+    category: 'Hackathon',
+    blurb: 'ML model that detects neonatal pneumonia from chest radiographs.',
+    badge: '3rd · Hackdemonium',
+    tags: ['Medical imaging', 'CNN'],
+    href: 'https://pokhrelapar.github.io/projects/8_project/',
+  },
+  {
+    title: 'Insure It',
+    category: 'Hackathon',
+    blurb: 'Mobile app that parses consumer receipts to suggest insurance quotes.',
+    badge: '1st · HackUTA 2022',
+    tags: ['Mobile', 'OCR', 'Parsing'],
+    href: 'https://pokhrelapar.github.io/projects/7_project/',
+  },
+  {
+    title: 'AgroHive',
+    category: 'Hackathon',
+    blurb: 'ML model that predicts 38 crop diseases across 13 crop varieties.',
+    badge: 'HackTX',
+    tags: ['Classification', 'Agriculture'],
+    href: 'https://pokhrelapar.github.io/projects/9_project/',
+  },
+  {
+    title: '10 Years with Jake',
+    category: 'Hackathon',
+    blurb: 'Interactive game that simulates a 10-year State Farm home insurance plan.',
+    badge: 'HackDFW',
+    tags: ['Game', 'Simulation'],
+    href: 'https://pokhrelapar.github.io/projects/10_project/',
+  },
+  {
+    title: 'Computer Vision Coursework',
+    category: 'Academic',
+    blurb: 'Collection of coding projects from CSE 6367.',
+    tags: ['Computer Vision'],
+    href: 'https://pokhrelapar.github.io/projects/3_project/',
+  },
+  {
+    title: 'Neural Networks Coursework',
+    category: 'Academic',
+    blurb: 'Collection of coding projects from CSE 5368.',
+    tags: ['Deep Learning'],
+    href: 'https://pokhrelapar.github.io/projects/4_project/',
+  },
+  {
+    title: 'Machine Learning Coursework',
+    category: 'Academic',
+    blurb: 'Collection of coding projects from CSE 6363.',
+    tags: ['ML'],
+    href: 'https://pokhrelapar.github.io/projects/2_project/',
+  },
+  {
+    title: 'Canvas Auto-Grader',
+    category: 'Tool',
+    blurb: 'A Python auto-grader that streamlines grade entry in Canvas.',
+    tags: ['Python', 'Automation'],
+    href: 'https://pokhrelapar.github.io/projects/5_project/',
+  },
+];
