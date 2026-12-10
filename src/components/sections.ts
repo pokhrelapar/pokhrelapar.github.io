@@ -46,7 +46,7 @@ export function nav(): string {
       ${items.map(([id, label]) => `<li><a href="#${id}" data-nav="${id}">${label}</a></li>`).join('')}
     </ul>
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark theme">${icon('sun')}${icon('moon')}</button>
-    <a class="btn btn-sm" href="${profile.cv}" target="_blank" rel="noopener">CV ${icon('arrow')}</a>
+    ${__HAS_CV__ ? `<a class="btn btn-sm" href="${profile.cv}" target="_blank" rel="noopener">CV ${icon('arrow')}</a>` : ''}
   </nav>`;
 }
 
