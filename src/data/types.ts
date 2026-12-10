@@ -26,7 +26,7 @@ export interface Publication {
   authors: string[];
   venue: string;
   year: string;
-  status: 'published' | 'preprint' | 'accepted';
+  status: 'published' | 'preprint' | 'accepted' | 'revision';
   links: Link[];
   highlight?: string;
 }
@@ -35,7 +35,7 @@ export interface Robot {
   codename: string;
   platform: string;
   maker: string;
-  kind: 'Humanoid' | 'Manipulator' | 'Mobile' | 'Companion' | 'Dual-arm';
+  kind: 'Humanoid' | 'Manipulator' | 'Mobile' | 'Companion' | 'Dual-arm' | 'Event camera';
 }
 
 export interface Role {
@@ -43,7 +43,10 @@ export interface Role {
   title: string;
   start: string;
   end: string;
-  kind: 'swe' | 'research' | 'teaching' | 'robotics';
+  kind: 'swe' | 'research' | 'teaching';
+  location?: string;
+  /** Shown by default in the 'All' view; the rest sit behind 'Show more'. */
+  featured?: boolean;
   summary?: string;
   /** Add bullet points here and they render automatically. */
   highlights?: string[];

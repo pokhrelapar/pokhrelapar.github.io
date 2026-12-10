@@ -32,6 +32,7 @@ body {
   overflow-x: hidden;
 }
 a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -137,7 +138,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .role .prompt { color: var(--off); margin-right: 6px; }
 .caret { display: inline-block; width: 9px; height: 1.05em; margin-left: 3px; vertical-align: -0.17em; background: var(--on); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.lede { margin-top: 18px; max-width: 560px; font-size: clamp(16px, 1.7vw, 19px); color: var(--muted); }
+.lede { margin-top: 18px; max-width: 640px; font-size: clamp(16px, 1.7vw, 19px); color: var(--muted); }
 .cta { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }
 .cta.center { justify-content: center; }
 
@@ -213,6 +214,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .authors .me { color: var(--txt); font-weight: 600; border-bottom: 1px solid var(--off); }
 .pub-meta { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .status { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; padding: 3px 9px; border-radius: 5px; border: 1px solid var(--line-hi); color: var(--muted); }
+.status.revision { color: #ffb86b; border-color: rgba(255, 184, 107, 0.45); }
 .status.accepted { color: var(--lime); border-color: rgba(212, 255, 58, 0.45); }
 .hl { font-size: 13px; color: var(--txt); padding: 3px 10px; border-radius: 999px; background: rgba(255, 77, 141, 0.12); border: 1px solid rgba(255, 77, 141, 0.35); }
 .pill { font-family: var(--mono); font-size: 12px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line-hi); transition: border-color 0.2s, color 0.2s; }
@@ -241,7 +243,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .role h3 { font-size: 20px; letter-spacing: -0.01em; }
 .org { color: var(--on); font-size: 15px; margin-bottom: 8px; }
 .role-card > p:not(.org) { color: var(--muted); font-size: 15.5px; margin-bottom: 14px; }
+.role-card > p.loc { font-family: var(--mono); font-size: 12.5px; margin: -4px 0 12px; }
 .role-card .chips { margin-top: 4px; }
+.more-roles { margin-top: 6px; padding-left: 34px; }
+.more-roles .btn::after { content: '↓'; font-family: var(--mono); }
+.more-roles .btn[aria-expanded='true']::after { content: '↑'; }
 .bul { margin: 4px 0 14px; display: grid; gap: 6px; }
 .bul li { position: relative; padding-left: 18px; color: var(--muted); font-size: 15px; }
 .bul li::before { content: '›'; position: absolute; left: 0; color: var(--off); font-family: var(--mono); }

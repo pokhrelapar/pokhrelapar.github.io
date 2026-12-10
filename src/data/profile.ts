@@ -8,7 +8,7 @@ export const profile: Profile = {
     'Robotics & Embodied AI',
   ],
   tagline:
-    'I teach machines to see: from event cameras that fire in microseconds to detectors running on Jetson, and the robots that act on what they perceive.',
+    'My research sits at the intersection of computer vision, robotics, and neuromorphic computing, with a focus on developing efficient, generalizable visual intelligence that bridges perception, representation learning, and physical interaction.',
   affiliation: 'Research Engineer · UT Arlington Research Institute (UTARI)',
   advisor: 'PRIMaL Lab · Advisor: Dr. Diego Patiño',
   email: 'apar.pokhrel@mavs.uta.edu',
@@ -26,21 +26,21 @@ export const researchAreas: ResearchArea[] = [
     id: 'neuromorphic',
     title: 'Neuromorphic Vision',
     blurb:
-      'Event-based cameras for high-speed, high-dynamic-range perception: self-supervised representation learning, temporal modeling, and fusing event streams with RGB.',
+      'Event-based perception with microsecond latency, high dynamic range, and low power.',
     tags: ['Event cameras', 'Temporal modeling', 'Event + RGB fusion'],
   },
   {
     id: 'foundation',
     title: 'SSL & Vision Foundation Models',
     blurb:
-      'Learning visual representations from images, video and multimodal data with ViTs, vision-language models and self-supervised objectives.',
+      'Learning visual representations from unlabeled data across events, images, and video, and advancing their generalization through VFMs.',
     tags: ['SSL', 'ViT', 'VLM', 'Multimodal'],
   },
   {
     id: 'embodied',
     title: 'Embodied AI & Robotics',
     blurb:
-      'Perception for autonomous robots and UAVs, from real-time deployment on NVIDIA Jetson to Vision-Language-Action models.',
+      'Visual perception, real-time autonomy, and vision-language-action models for intelligent physical interaction.',
     tags: ['Jetson', 'UAV', 'VLA', 'Real-time'],
   },
 ];

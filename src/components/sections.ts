@@ -4,11 +4,18 @@ import { robots } from '../data/robots';
 import { roles, education } from '../data/experience';
 import { projects } from '../data/projects';
 import { skills, awards, teaching } from '../data/misc';
-import type { Robot, Role } from '../data/types';
+import type { Publication, Robot, Role } from '../data/types';
 import { icon, robotGlyph } from './icons';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+const statusLabel: Record<Publication['status'], string> = {
+  published: 'published',
+  accepted: 'accepted',
+  preprint: 'preprint',
+  revision: 'under revision',
+};
 
 const chips = (xs: string[] = []) => xs.map((x) => `<span class="chip">${esc(x)}</span>`).join('');
 
@@ -112,7 +119,7 @@ export function pubs(): string {
             <h3>${esc(p.title)}</h3>
             <p class="authors">${authors(p.authors)}</p>
             <div class="pub-meta">
-              <span class="status ${p.status}">${p.status}</span>
+              <span class="status ${p.status}">${statusLabel[p.status]}</span>
               ${p.highlight ? `<span class="hl">${esc(p.highlight)}</span>` : ''}
               ${p.links
                 .map((l) => `<a class="pill" href="${l.href}" target="_blank" rel="noopener">${esc(l.label)} ${icon('arrow')}</a>`)
@@ -128,7 +135,7 @@ export function pubs(): string {
 }
 
 const roleCard = (r: Role) => `
-  <li class="role reveal" data-kind="${r.kind}">
+  <li class="role reveal" data-kind="${r.kind}" data-featured="${r.featured ? 'true' : 'false'}">
     <span class="node ${r.kind}"></span>
     <div class="role-card">
       <div class="role-top">
@@ -137,6 +144,7 @@ const roleCard = (r: Role) => `
       </div>
       <h3>${esc(r.title)}</h3>
       <p class="org">${esc(r.org)}</p>
+      ${r.location ? `<p class="loc">${esc(r.location)}</p>` : ''}
       ${r.summary ? `<p>${esc(r.summary)}</p>` : ''}
       ${r.highlights?.length ? `<ul class="bul">${r.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
       ${r.stack?.length ? `<div class="chips">${chips(r.stack)}</div>` : ''}
@@ -149,7 +157,6 @@ export function experience(): string {
     ['research', 'Research'],
     ['swe', 'Software'],
     ['teaching', 'Teaching'],
-    ['robotics', 'Robotics'],
   ];
   return `
   <section id="experience" class="section">
@@ -158,6 +165,7 @@ export function experience(): string {
       ${filters.map(([k, l], i) => `<button class="fchip${i === 0 ? ' on' : ''}" data-f="${k}" role="tab" aria-selected="${i === 0}">${l}</button>`).join('')}
     </div>
     <ol class="timeline" id="timeline">${roles.map(roleCard).join('')}</ol>
+    <div class="more-roles reveal"><button id="roles-more" class="btn" type="button" aria-expanded="false" hidden></button></div>
 
     <div class="grid-3 trio">
       <article class="card reveal">
@@ -195,7 +203,7 @@ const robotCard = (r: Robot, i: number) => `
 export function robotsSection(): string {
   return `
   <section id="robots" class="section">
-    ${head('04', 'robots', 'The <span class="grad">fleet</span>', 'Hardware I work with, from tabletop arms to humanoids and mobile platforms.')}
+    ${head('04', 'robots', 'The <span class="grad">fleet</span>', 'Hardware I work with, from tabletop arms to humanoids, mobile platforms and event cameras.')}
     <div class="grid-robots">${robots.map(robotCard).join('')}</div>
   </section>`;
 }

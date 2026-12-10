@@ -104,5 +104,40 @@ function wireFilter(group: string, items: string, attr: string, all = 'all') {
     });
   });
 }
-wireFilter('roles', '#timeline .role', 'kind');
+
+/* experience: filter chips + "show more" (All view shows only the featured roles) */
+(function experienceFilter() {
+  const bar = document.querySelector<HTMLElement>('[data-filter-group="roles"]');
+  const more = document.getElementById('roles-more') as HTMLButtonElement | null;
+  const items = Array.from(document.querySelectorAll<HTMLElement>('#timeline .role'));
+  if (!bar || !more) return;
+  const extra = items.filter((el) => el.dataset.featured !== 'true').length;
+  let filter = 'all';
+  let expanded = false;
+  const apply = () => {
+    for (const el of items) {
+      const match = filter === 'all' || el.dataset.kind === filter;
+      const collapsed = filter === 'all' && !expanded && el.dataset.featured !== 'true';
+      el.classList.toggle('hide', !match || collapsed);
+    }
+    more.hidden = filter !== 'all' || extra === 0;
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? 'Show less' : `Show ${extra} more`;
+  };
+  bar.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.fchip');
+    if (!btn) return;
+    bar.querySelectorAll('.fchip').forEach((b) => {
+      b.classList.toggle('on', b === btn);
+      b.setAttribute('aria-selected', String(b === btn));
+    });
+    filter = btn.dataset.f!;
+    apply();
+  });
+  more.addEventListener('click', () => {
+    expanded = !expanded;
+    apply();
+  });
+  apply();
+})();
 wireFilter('projects', '#projects-grid .proj', 'cat');

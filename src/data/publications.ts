@@ -6,7 +6,7 @@ export const publications: Publication[] = [
     authors: ['Tahsin Mostafiz', 'Apar Pokhrel', 'Pritam Karmokar', 'William Beksi', 'Diego Patiño'],
     venue: 'WACV',
     year: '2027',
-    status: 'accepted',
+    status: 'revision',
     highlight: 'Event cameras × video frame interpolation',
     links: [],
   },

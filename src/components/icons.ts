@@ -29,6 +29,8 @@ export function robotGlyph(kind: Robot['kind']): string {
       return `<svg viewBox="0 0 64 64" ${S}><rect x="10" y="52" width="26" height="6" rx="2"/><path d="M23 52V38l16-18"/><circle cx="23" cy="38" r="3.5"/><circle cx="39" cy="20" r="3.5"/><path d="M42 20h10M42 22l8 6M42 18l8-6"/></svg>`;
     case 'Mobile':
       return `<svg viewBox="0 0 64 64" ${S}><rect x="10" y="30" width="44" height="14" rx="4"/><circle cx="20" cy="48" r="5"/><circle cx="44" cy="48" r="5"/><path d="M32 30V18M26 18h12M32 18v-6"/><circle cx="32" cy="10" r="2.5"/></svg>`;
+    case 'Event camera':
+      return `<svg viewBox="0 0 64 64" ${S}><rect x="8" y="22" width="30" height="26" rx="4"/><circle cx="23" cy="35" r="8"/><circle cx="23" cy="35" r="2.5" fill="currentColor"/><path d="M45 27h.01M53 33h.01M47 40h.01M55 24h.01M54 43h.01M43 48h.01" stroke-width="3.4"/></svg>`;
     case 'Companion':
     default:
       return `<svg viewBox="0 0 64 64" ${S}><circle cx="32" cy="28" r="16"/><circle cx="26" cy="26" r="2" fill="currentColor"/><circle cx="38" cy="26" r="2" fill="currentColor"/><path d="M26 34c3 3 9 3 12 0M32 12V6M30 6h4M22 44l-4 10M42 44l4 10"/></svg>`;
