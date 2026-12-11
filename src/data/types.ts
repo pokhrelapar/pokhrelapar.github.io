@@ -31,11 +31,45 @@ export interface Publication {
   highlight?: string;
 }
 
+export type RobotKind =
+  | 'Humanoid'
+  | 'Manipulator'
+  | 'Mobile'
+  | 'Companion'
+  | 'Dual-arm'
+  | 'Event camera'
+  | 'Depth camera';
+
+export interface Move {
+  name: string;
+  /** Number of energy orbs shown on the card. */
+  cost: number;
+  dmg: number;
+  text: string;
+}
+
+export interface RobotCard {
+  /** Accent colour, as an HSL hue. */
+  hue: number;
+  hp: number;
+  rarity: 'common' | 'uncommon' | 'rare' | 'holo';
+  flavor: string;
+  moves: Move[];
+  weakness: string;
+  resistance: string;
+  retreat: number;
+}
+
 export interface Robot {
+  /** Used for photo lookup: public/assets/fleet/<slug>.jpg|png|webp */
+  slug: string;
   codename: string;
   platform: string;
   maker: string;
-  kind: 'Humanoid' | 'Manipulator' | 'Mobile' | 'Companion' | 'Dual-arm' | 'Event camera';
+  kind: RobotKind;
+  blurb: string;
+  specs: string[];
+  card: RobotCard;
 }
 
 export interface Role {

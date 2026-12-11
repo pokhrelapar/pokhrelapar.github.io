@@ -6,7 +6,8 @@ import { projects } from '../data/projects';
 import { news } from '../data/news';
 import { teaching } from '../data/misc';
 import type { Publication, Robot, Role } from '../data/types';
-import { icon, robotGlyph } from './icons';
+import { icon } from './icons';
+import { art } from './art';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -200,9 +201,9 @@ export function newsSection(): string {
 }
 
 const robotCard = (r: Robot, i: number) => `
-  <article class="robot reveal" style="--d:${i * 60}ms">
-    <div class="robot-top"><span class="uid">UNIT-${String(i + 1).padStart(2, '0')}</span><span class="led"></span></div>
-    <div class="glyph">${robotGlyph(r.kind)}</div>
+  <article class="robot reveal" style="--d:${i * 60}ms;--h:${r.card.hue}" data-slug="${r.slug}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Inspect ${esc(r.codename)}">
+    <div class="robot-top"><span class="uid">UNIT-${String(i + 1).padStart(2, '0')}</span><span class="robot-meta"><span class="cap">&#9733; captured</span><span class="robot-cta">inspect &#8599;</span><span class="led"></span></span></div>
+    <div class="glyph">${art(r.slug)}</div>
     <h3>${esc(r.codename)}</h3>
     <p class="plat">${esc(r.platform)}</p>
     <div class="robot-foot"><span>${esc(r.maker)}</span><span class="tag">${esc(r.kind)}</span></div>
@@ -212,7 +213,8 @@ const robotCard = (r: Robot, i: number) => `
 export function robotsSection(): string {
   return `
   <section id="robots" class="section">
-    ${head('05', 'robots', 'The <span class="grad">fleet</span>', 'Hardware I work with, from tabletop arms to humanoids, mobile platforms and event cameras.')}
+    ${head('05', 'robots', 'The <span class="grad">fleet</span>', 'Hardware I work with, from tabletop arms to humanoids, mobile platforms and event and depth cameras.')}
+    <p class="dex"><span id="dex-count">0 / ${robots.length} captured</span><span class="dex-hint">Tap a card to inspect it, then try to capture it.</span></p>
     <div class="grid-robots">${robots.map(robotCard).join('')}</div>
   </section>`;
 }

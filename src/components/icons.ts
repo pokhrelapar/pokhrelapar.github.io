@@ -1,4 +1,4 @@
-import type { Robot } from '../data/types';
+import type { RobotKind } from '../data/types';
 
 const S = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 
@@ -23,20 +23,24 @@ export function icon(name: string): string {
   }
 }
 
-export function robotGlyph(kind: Robot['kind']): string {
+/** Small white glyph used in the type badge on trading cards. */
+export function typeIcon(kind: RobotKind): string {
+  const wrap = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   switch (kind) {
-    case 'Humanoid':
-      return `<svg viewBox="0 0 64 64" ${S}><rect x="24" y="6" width="16" height="13" rx="4"/><circle cx="29" cy="12" r="1.5" fill="currentColor"/><circle cx="35" cy="12" r="1.5" fill="currentColor"/><rect x="22" y="22" width="20" height="20" rx="4"/><path d="M22 26l-9 12M42 26l9 12M28 42v14M36 42v14"/></svg>`;
-    case 'Dual-arm':
-      return `<svg viewBox="0 0 64 64" ${S}><rect x="26" y="8" width="12" height="10" rx="3"/><rect x="24" y="22" width="16" height="22" rx="3"/><path d="M24 28 12 34 8 24M40 28l12 6 4-10"/><circle cx="12" cy="34" r="2"/><circle cx="52" cy="34" r="2"/><path d="M28 44v12M36 44v12"/></svg>`;
-    case 'Manipulator':
-      return `<svg viewBox="0 0 64 64" ${S}><rect x="10" y="52" width="26" height="6" rx="2"/><path d="M23 52V38l16-18"/><circle cx="23" cy="38" r="3.5"/><circle cx="39" cy="20" r="3.5"/><path d="M42 20h10M42 22l8 6M42 18l8-6"/></svg>`;
-    case 'Mobile':
-      return `<svg viewBox="0 0 64 64" ${S}><rect x="10" y="30" width="44" height="14" rx="4"/><circle cx="20" cy="48" r="5"/><circle cx="44" cy="48" r="5"/><path d="M32 30V18M26 18h12M32 18v-6"/><circle cx="32" cy="10" r="2.5"/></svg>`;
     case 'Event camera':
-      return `<svg viewBox="0 0 64 64" ${S}><rect x="8" y="22" width="30" height="26" rx="4"/><circle cx="23" cy="35" r="8"/><circle cx="23" cy="35" r="2.5" fill="currentColor"/><path d="M45 27h.01M53 33h.01M47 40h.01M55 24h.01M54 43h.01M43 48h.01" stroke-width="3.4"/></svg>`;
+      return wrap('<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>');
+    case 'Depth camera':
+      return wrap('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
+    case 'Humanoid':
+      return wrap('<circle cx="12" cy="5" r="2.6"/><path d="M8 10h8l1 5M8 10l-1 5M9.5 21v-7h5v7"/>');
+    case 'Dual-arm':
+      return wrap('<path d="M12 3v18M4 8l8 3 8-3M4 8v7m16-7v7"/>');
+    case 'Manipulator':
+      return wrap('<path d="M4 21h7M7.5 21v-6l6-7H19"/><circle cx="7.5" cy="15" r="2"/><circle cx="13.5" cy="8" r="2"/>');
+    case 'Mobile':
+      return wrap('<rect x="3" y="11" width="18" height="6" rx="2"/><circle cx="7" cy="19" r="1.8"/><circle cx="17" cy="19" r="1.8"/><path d="M12 11V5"/>');
     case 'Companion':
     default:
-      return `<svg viewBox="0 0 64 64" ${S}><circle cx="32" cy="28" r="16"/><circle cx="26" cy="26" r="2" fill="currentColor"/><circle cx="38" cy="26" r="2" fill="currentColor"/><path d="M26 34c3 3 9 3 12 0M32 12V6M30 6h4M22 44l-4 10M42 44l4 10"/></svg>`;
+      return wrap('<circle cx="12" cy="12" r="8"/><path d="M9 10.5h.01M15 10.5h.01M9 14.5c1.6 1.5 4.4 1.5 6 0M12 4V2"/>');
   }
 }

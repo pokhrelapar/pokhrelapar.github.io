@@ -1,10 +1,14 @@
 import './styles/main.css';
+import './styles/fleet.css';
+import { initFleet } from './fleet';
 import { nav, hero, research, pubs, experience, newsSection, robotsSection, projectsSection, teachingSection, footer } from './components/sections';
 import { profile } from './data/profile';
 import { startVision } from './vision';
 
 const app = document.getElementById('app')!;
 app.innerHTML = [nav(), `<main>`, hero(), research(), pubs(), experience(), newsSection(), robotsSection(), projectsSection(), teachingSection(), footer(), `</main>`].join('');
+
+initFleet();
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
